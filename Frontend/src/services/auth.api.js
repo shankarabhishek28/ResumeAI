@@ -1,9 +1,51 @@
 import axios from "axios"
 
 const api = axios.create({
-    baseUrl:"http://localhost:3000",
-    withCredentials:true
+    baseURL: "http://localhost:3000",
+    withCredentials: true
 })
+api.interceptors.response.use(
+    (response) => response,
+    async (error) => {
+        const originalRequest = error.config;
+
+        // Network error
+        if (!error.response) {
+            return Promise.reject(error);
+        }
+
+        // Don't intercept the refresh request itself
+        const publicRoutes = [
+            "/api/auth/login",
+            "/api/auth/register",
+            "/api/auth/refresh-token",
+        ];
+
+        if (publicRoutes.includes(originalRequest.url)) {
+            return Promise.reject(error);
+        }
+
+        // Only retry once
+        if (
+            error.response.status === 401 &&
+            !originalRequest._retry
+        ) {
+            originalRequest._retry = true;
+
+            try {
+                await refreshToken();
+
+                // Retry the original request
+                return api(originalRequest);
+            } catch (refreshError) {
+                return Promise.reject(refreshError);
+            }
+        }
+
+        return Promise.reject(error);
+    }
+);
+
 export async function registerUser({ username, email, password }) {
     try {
         const response = await api.post('/api/auth/register', {
@@ -25,10 +67,17 @@ export async function loginUser({ email, password }) {
         throw error.response.data
     }
 }
-
+export async function refreshToken() {
+    try {
+        const res = await api.post('/api/auth/refresh-token')
+        return res.data
+    } catch (error) {
+        throw error.response.data
+    }
+}
 export async function logoutUser() {
     try {
-        const response = await api.get('/api/auth/logout')
+        const response = await api.post('/api/auth/logout')
         return response.data
     } catch (error) {
         throw error.response.data

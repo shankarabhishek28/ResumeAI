@@ -1,14 +1,13 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { loginUser } from '../services/auth.api';
 import { LogoIcon, MailIcon, LockIcon } from '../components/Icons';
+import { useAuth } from '../hooks/useAuth';
 
 export default function Login() {
     const navigate = useNavigate();
-
+    const { handleLogin, loading } = useAuth();
     const [form, setForm] = useState({ email: '', password: '' });
     const [error, setError] = useState('');
-    const [loading, setLoading] = useState(false);
 
     const handleChange = (e) => {
         setError('');
@@ -21,14 +20,11 @@ export default function Login() {
             setError('Please fill in all fields.');
             return;
         }
-        setLoading(true);
         try {
-            await loginUser(form);
-            navigate('/');
+            await handleLogin(form);
+            navigate('/dashboard');
         } catch (err) {
             setError(err.message);
-        } finally {
-            setLoading(false);
         }
     };
 

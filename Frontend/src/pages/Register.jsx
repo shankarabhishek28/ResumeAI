@@ -1,15 +1,15 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { registerUser } from '../services/auth.api';
 import { LogoIcon, MailIcon, LockIcon, UserIcon } from '../components/Icons';
+import { useAuth } from '../hooks/useAuth';
 
 export default function Register() {
     const navigate = useNavigate();
+    const { handleRegister, loading } = useAuth();
 
     const [form, setForm] = useState({ username: '', email: '', password: '' });
     const [error, setError] = useState('');
     const [success, setSuccess] = useState('');
-    const [loading, setLoading] = useState(false);
 
     const handleChange = (e) => {
         setError('');
@@ -30,15 +30,12 @@ export default function Register() {
             return;
         }
 
-        setLoading(true);
         try {
-            await registerUser(form);
+            await handleRegister(form);
             setSuccess('Account created! Redirecting…');
-            setTimeout(() => navigate('/'), 1200);
+            setTimeout(() => navigate('/dashboard'), 1200);
         } catch (err) {
             setError(err.message);
-        } finally {
-            setLoading(false);
         }
     };
 

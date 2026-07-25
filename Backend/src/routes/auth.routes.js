@@ -26,9 +26,13 @@ authRouter.post("/login",authController.loginHandler);
  */
 
 
-authRouter.get("/logout",authController.logoutHandler);
-
-
+authRouter.post("/logout",authController.logoutHandler);
+/**
+ * @route POST /api/auth/refresh-token
+ * @description Refresh the access token
+ * @access Public
+ */
+authRouter.post("/refresh-token",authController.refreshTokenHandler);
 /**
  * @route GET /api/auth/get-me
  * @description Returns the logged-in user's profile (requires `token` cookie + valid JWT).

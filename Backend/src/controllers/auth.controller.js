@@ -1,7 +1,8 @@
 const userModel = require("../models/user.model");
+const refreshTokenModel = require("../models/refreshToken.model");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken")
-const tokenBlackListModel = require('../models/blacklist.model')
+const { generateRefreshToken, generateAccessToken } = require("../utils/token.util");
 /**
  * 
  * @name registerUserController
@@ -24,17 +25,29 @@ const registerUserController = async (req, res) => {
             message: "Account Already Exist with this Email or Username!"
         })
     }
+
     const hash = await bcrypt.hash(password, 10);
     const user = await userModel.create({
         username,
         email,
         password: hash
     })
-    const token = jwt.sign({ id: user._id, username: user.username }, process.env.JWT_SECRET);
-    res.cookie("token", token);
-    res.status(201).json({user:{
-        id:user._id,username:user.username,email:user.email
-    }})//201 when we make any new resource 
+    // const token = jwt.sign({ id: user._id, username: user.username }, process.env.JWT_SECRET);
+    const accessToken = generateAccessToken({ id: user._id, username: user.username })
+    const refreshToken = generateRefreshToken({ id: user._id });
+    const hashedRefreshToken = await bcrypt.hash(refreshToken, 10);
+    await refreshTokenModel.deleteMany({ userId: user._id });
+    await refreshTokenModel.create({
+        userId: user._id,
+        token: hashedRefreshToken
+    });
+    res.cookie("accessToken", accessToken, { httpOnly: true, maxAge: 15 * 60 * 1000 });
+    res.cookie("refreshToken", refreshToken, { httpOnly: true, maxAge: 7 * 24 * 60 * 60 * 1000 });
+    res.status(201).json({
+        user: {
+            id: user._id, username: user.username, email: user.email
+        }
+    })//201 when we make any new resource 
 }
 
 /**
@@ -44,35 +57,86 @@ const registerUserController = async (req, res) => {
  */
 const loginHandler = async (req, res) => {
     const { email, password } = req.body
-    const user = await userModel.findOne({email});
-    if(!user){
+    const user = await userModel.findOne({ email });
+    if (!user) {
         return res.status(400).json({
-            message:"Invalid email or password"
+            message: "Invalid email or password"
         })
     }
-    const isPasswordCorrect = await bcrypt.compare(password,user.password);
-    if(!isPasswordCorrect){
+    const isPasswordCorrect = await bcrypt.compare(password, user.password);
+    if (!isPasswordCorrect) {
         return res.status(400).json({
-            message:"Invalid Password!"
+            message: "Invalid Password!"
         })
     }
-    const token = jwt.sign({ id: user._id, username: user.username }, process.env.JWT_SECRET);
-    res.cookie("token", token);
-    res.status(201).json({message:"User Logged In Successfully", user:{
-        id:user._id,username:user.username,email:user.email
-    }});
+    const accessToken = generateAccessToken({id:user._id,username:user.username});
+    const refreshToken = generateRefreshToken({id:user._id});
+    await refreshTokenModel.deleteMany({ userId: user._id });
+    const hashedRefreshToken = await bcrypt.hash(refreshToken, 10)
+    await refreshTokenModel.create({
+        userId: user._id,
+        token: hashedRefreshToken
+    });
+    res.cookie("accessToken", accessToken, {httpOnly:true,maxAge:15*60*1000})
+    res.cookie("refreshToken", refreshToken, {httpOnly:true,maxAge:7*24*60*60*1000});
+    res.status(201).json({
+        message: "User Logged In Successfully", user: {
+            id: user._id, username: user.username, email: user.email
+        }
+    });
 }
 
 
 async function logoutHandler(req, res) {
-    const token = req.cookies?.token;
-    if(token){
-        await tokenBlackListModel.create({token})
+    const token0 = req.cookies?.refreshToken;
+    try {const token = jwt.verify(token0, process.env.JWT_REFRESH_SECRET);
+        await refreshTokenModel.deleteOne({userId:token.id});
+    } catch (err) {
+        return res.status(401).json({message:"Unauthorized Request!"})
     }
-    res.clearCookie("token");
+    res.clearCookie("accessToken");
+    res.clearCookie("refreshToken");
     res.status(200).json({
-        message:"Logout SuccessFul!"
+        message: "Logout SuccessFul!"
     })
+}
+
+/**
+ * @name refreshTokenHandler
+ * @description Refresh the access token
+ * @access Public
+ */
+const refreshTokenHandler = async (req, res) => {
+        console.log("Refresh endpoint hit");
+
+    const refreshToken = req.cookies.refreshToken;
+    if(!refreshToken){
+        console.log('refresh token ni mila')
+        return res.status(401).json({message:"Unauthrised Request!"})
+    }
+    try {
+        const decoded = jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET);
+        const tokenData  = await refreshTokenModel.findOne({userId:decoded.id});
+        if(!tokenData){
+            console.log('token data ni mila')
+            return res.status(401).json({message:"Unauthorized Request!"})
+        }
+        const isRefreshTokenCorrect = await bcrypt.compare(refreshToken,tokenData.token);
+        if(!isRefreshTokenCorrect){
+            console.log('isRefreshTOKen correct is false')
+            return res.status(401).json({message:"Unauthorized Request!"})
+        }
+        const user = await userModel.findById(tokenData.userId);
+        if(!user){
+            console.log('user not found')
+            return res.status(401).json({message:"Unauthorized Request!"})
+        }
+        const accessToken = generateAccessToken({id:user._id,username:user.username});
+        res.cookie("accessToken",accessToken,{httpOnly:true,maxAge:15*60*1000});
+        res.status(200).json({message:"Access Token Refreshed Successfully!"})
+    } catch (err) {
+        return res.status(401).json({ message: "Invalid or expired refresh token" });
+    }    
 }
 
 /**
@@ -83,14 +147,14 @@ async function logoutHandler(req, res) {
 async function getMeHandler(req, res) {
     const user = await userModel.findById(req.user.id);
     res.status(200).json({
-        user:{
-            id:user._id,
-            username:user.username,
-            email:user.email
+        user: {
+            id: user._id,
+            username: user.username,
+            email: user.email
 
         }
     })
-   
+
 }
 
-module.exports = { registerUserController, loginHandler, logoutHandler, getMeHandler };
+module.exports = { registerUserController, loginHandler, logoutHandler, getMeHandler, refreshTokenHandler };
