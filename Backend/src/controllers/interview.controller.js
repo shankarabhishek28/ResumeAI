@@ -48,5 +48,17 @@ async function getAllInterviewReports(req, res) {
     })
 }
 
+async function deleteInterviewReportById(req, res) {
+    const { interviewId } = req.params;
+    const deletedReport = await interviewReportModel.findOne({ _id: interviewId, user: req.user.id });
+    if (!deletedReport) {
+        return res.status(404).json({ message: "Couldnt find the report!" })
+    }
+    await interviewReportModel.deleteOne({ _id: interviewId, user: req.user.id })
+    res.status(200).json({
+        message: "Report Deleted Successfully!!",
+        status: true
+    })
+}
 
-module.exports = { generateInterviewReportController, getInterviewReportById, getAllInterviewReports }
+module.exports = { generateInterviewReportController, getInterviewReportById, getAllInterviewReports, deleteInterviewReportById }

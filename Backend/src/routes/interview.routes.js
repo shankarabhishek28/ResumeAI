@@ -24,4 +24,10 @@ interviewRouter.get("/report/:interviewId", authMiddleware.authUser, interviewCo
  * @access private
  */
 interviewRouter.get("/", authMiddleware.authUser, interviewController.getAllInterviewReports)
+/**
+ * @route DELETE /api/interview/report/:interviewId
+ * @description delete a single interview report
+ * @access private
+ */
+interviewRouter.delete("/report/:interviewId", authMiddleware.authUser, interviewController.deleteInterviewReportById)
 module.exports = interviewRouter

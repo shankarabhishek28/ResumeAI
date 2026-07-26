@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router';
 import { useInterview } from '../hooks/useInterview';
 import { LogoIcon } from '../../../../components/Icons';
@@ -23,7 +23,7 @@ const BackIcon = () => (
 );
 
 const Home = () => {
-    const { generateReport, loading } = useInterview();
+    const { generateReport, loading, reports, getAllReports, deleteInterviewReport } = useInterview();
     const [jobDescription, setJobDescription] = useState('');
     const [selfDescription, setSelfDescription] = useState('');
     const resumeInputRef = useRef(null);
@@ -31,6 +31,20 @@ const Home = () => {
     const navigate = useNavigate();
     const [fileName, setFileName] = useState('');
     const [dragActive, setDragActive] = useState(false);
+
+    useEffect(() => {
+        getAllReports();
+    }, []);
+
+    const formatDate = (dateString) => {
+        if (!dateString) return 'N/A';
+        const date = new Date(dateString);
+        return date.toLocaleDateString(undefined, {
+            year: 'numeric',
+            month: 'short',
+            day: 'numeric'
+        });
+    };
 
     const initials = user?.username
         ? user.username.slice(0, 2).toUpperCase()
@@ -87,6 +101,16 @@ const Home = () => {
             navigate(`/interview/${response._id}`);
         }
     };
+
+    const handleDeleteReports = async (id) => {
+        try {
+            await deleteInterviewReport(id);
+        }
+        catch (err) {
+            console.log(err);
+        }
+    };
+
     if (loading) {
         return <main className="interview-main">
             <section className="interview-hero">
@@ -219,6 +243,63 @@ const Home = () => {
                         </button>
                     </div>
                 </form>
+
+                {/* ── Previous Reports Section ── */}
+                {reports && reports.length > 0 && (
+                    <section className="reports-section">
+                        <div className="reports-section-header">
+                            <h2>Your Generated Reports</h2>
+                            <span className="reports-count">{reports.length} {reports.length === 1 ? 'Report' : 'Reports'}</span>
+                        </div>
+
+                        <div className="reports-grid">
+                            {reports.map((reportItem) => (
+                                <div
+                                    key={reportItem._id}
+                                    className="report-tile"
+                                    onClick={() => navigate(`/interview/${reportItem._id}`)}
+                                >
+                                    <div className="report-tile-top">
+                                        <div className="report-tile-badge">
+                                            <span className="score-num">{reportItem.matchScore ?? 0}%</span>
+                                            <span className="score-label">Match</span>
+                                        </div>
+
+                                        <div className="report-tile-right-actions">
+                                            <span className="report-tile-date">{formatDate(reportItem.createdAt)}</span>
+                                            <button
+                                                type="button"
+                                                className="btn-delete-report"
+                                                title="Delete Report"
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    handleDeleteReports(reportItem._id);
+                                                }}
+                                            >
+                                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="trash-icon">
+                                                    <polyline points="3 6 5 6 21 6" />
+                                                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                                                    <line x1="10" y1="11" x2="10" y2="17" />
+                                                    <line x1="14" y1="11" x2="14" y2="17" />
+                                                </svg>
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <h3 className="report-tile-title">{reportItem.title || "Mock Interview Report"}</h3>
+
+                                    <div className="report-tile-action">
+                                        <span>View Report</span>
+                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="arrow-icon">
+                                            <line x1="5" y1="12" x2="19" y2="12" />
+                                            <polyline points="12 5 19 12 12 19" />
+                                        </svg>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </section>
+                )}
             </main>
         </div>
     );

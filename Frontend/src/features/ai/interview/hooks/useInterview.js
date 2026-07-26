@@ -1,5 +1,5 @@
 import { useContext } from 'react'
-import { getAllInterviewReports, generateInterviewReposrts, getInterviewReportById } from '../services/interview.api'
+import { getAllInterviewReports, generateInterviewReposrts, getInterviewReportById, deleteInterviewReportById as deleteReportApi } from '../services/interview.api'
 import { InterviewContext } from '../interview.context'
 
 
@@ -44,14 +44,31 @@ export const useInterview = () => {
             setLoading(false)
         }
     }
+
+    const deleteInterviewReport = async (interviewId) => {
+        try {
+            const res = await deleteReportApi(interviewId);
+            if (res?.status) {
+                setReport(prev => (prev?._id === interviewId ? null : prev));
+                setReports(prev => prev.filter(r => r._id !== interviewId));
+            }
+            return res;
+        } catch (error) {
+            console.log(error);
+            throw error;
+        }
+    }
+
     return {
         loading,
+        setLoading,
         report,
         setReport,
         reports,
         setReports,
         generateReport,
         getReportById,
-        getAllReports
+        getAllReports,
+        deleteInterviewReport
     }
 }

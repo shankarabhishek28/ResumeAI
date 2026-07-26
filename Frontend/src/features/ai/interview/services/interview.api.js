@@ -38,3 +38,11 @@ export const getInterviewReportById = async (id) => {
         throw error;
     }
 }
+export const deleteInterviewReportById = async (id) => {
+    try {
+        const response = await api.delete(`/api/interview/report/${id}`);
+        return response.data;
+    } catch (error) {
+        throw error;
+    }
+}
