@@ -1,8 +1,18 @@
 const userModel = require("../models/user.model");
 const refreshTokenModel = require("../models/refreshToken.model");
 const bcrypt = require("bcryptjs");
-const jwt = require("jsonwebtoken")
+const jwt = require("jsonwebtoken");
 const { generateRefreshToken, generateAccessToken } = require("../utils/token.util");
+
+const isProduction = process.env.NODE_ENV === "production" || !!process.env.RENDER;
+
+const getCookieOptions = (maxAge) => ({
+    httpOnly: true,
+    secure: isProduction,
+    sameSite: isProduction ? "none" : "lax",
+    ...(maxAge ? { maxAge } : {})
+});
+
 /**
  * 
  * @name registerUserController
@@ -32,7 +42,6 @@ const registerUserController = async (req, res) => {
         email,
         password: hash
     })
-    // const token = jwt.sign({ id: user._id, username: user.username }, process.env.JWT_SECRET);
     const accessToken = generateAccessToken({ id: user._id, username: user.username })
     const refreshToken = generateRefreshToken({ id: user._id });
     const hashedRefreshToken = await bcrypt.hash(refreshToken, 10);
@@ -41,13 +50,13 @@ const registerUserController = async (req, res) => {
         userId: user._id,
         token: hashedRefreshToken
     });
-    res.cookie("accessToken", accessToken, { httpOnly: true, maxAge: 15 * 60 * 1000 });
-    res.cookie("refreshToken", refreshToken, { httpOnly: true, maxAge: 7 * 24 * 60 * 60 * 1000 });
+    res.cookie("accessToken", accessToken, getCookieOptions(15 * 60 * 1000));
+    res.cookie("refreshToken", refreshToken, getCookieOptions(7 * 24 * 60 * 60 * 1000));
     res.status(201).json({
         user: {
             id: user._id, username: user.username, email: user.email
         }
-    })//201 when we make any new resource 
+    })
 }
 
 /**
@@ -77,8 +86,8 @@ const loginHandler = async (req, res) => {
         userId: user._id,
         token: hashedRefreshToken
     });
-    res.cookie("accessToken", accessToken, {httpOnly:true,maxAge:15*60*1000})
-    res.cookie("refreshToken", refreshToken, {httpOnly:true,maxAge:7*24*60*60*1000});
+    res.cookie("accessToken", accessToken, getCookieOptions(15 * 60 * 1000));
+    res.cookie("refreshToken", refreshToken, getCookieOptions(7 * 24 * 60 * 60 * 1000));
     res.status(201).json({
         message: "User Logged In Successfully", user: {
             id: user._id, username: user.username, email: user.email
@@ -89,13 +98,14 @@ const loginHandler = async (req, res) => {
 
 async function logoutHandler(req, res) {
     const token0 = req.cookies?.refreshToken;
-    try {const token = jwt.verify(token0, process.env.JWT_REFRESH_SECRET);
+    try {
+        const token = jwt.verify(token0, process.env.JWT_REFRESH_SECRET);
         await refreshTokenModel.deleteOne({userId:token.id});
     } catch (err) {
         return res.status(401).json({message:"Unauthorized Request!"})
     }
-    res.clearCookie("accessToken");
-    res.clearCookie("refreshToken");
+    res.clearCookie("accessToken", getCookieOptions());
+    res.clearCookie("refreshToken", getCookieOptions());
     res.status(200).json({
         message: "Logout SuccessFul!"
     })
@@ -107,7 +117,7 @@ async function logoutHandler(req, res) {
  * @access Public
  */
 const refreshTokenHandler = async (req, res) => {
-        console.log("Refresh endpoint hit");
+    console.log("Refresh endpoint hit");
 
     const refreshToken = req.cookies.refreshToken;
     if(!refreshToken){
@@ -132,7 +142,7 @@ const refreshTokenHandler = async (req, res) => {
             return res.status(401).json({message:"Unauthorized Request!"})
         }
         const accessToken = generateAccessToken({id:user._id,username:user.username});
-        res.cookie("accessToken",accessToken,{httpOnly:true,maxAge:15*60*1000});
+        res.cookie("accessToken", accessToken, getCookieOptions(15 * 60 * 1000));
         res.status(200).json({message:"Access Token Refreshed Successfully!"})
     } catch (err) {
         return res.status(401).json({ message: "Invalid or expired refresh token" });

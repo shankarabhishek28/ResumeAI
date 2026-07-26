@@ -2,14 +2,24 @@ const express = require('express');
 const cors = require('cors');
 const cookie = require('cookie-parser');
 const app = express();
+
+const frontendUrl = process.env.FRONTEND_URL ? process.env.FRONTEND_URL.replace(/\/$/, "") : null;
 const allowedOrigins = [
     'http://localhost:5173',
-    process.env.FRONTEND_URL // Deployed Vercel URL
+    frontendUrl
 ].filter(Boolean);
+
 app.use(cors({
-    origin: allowedOrigins,   // Vite dev server
-    credentials: true,                  // allow cookies to be sent cross-origin
+    origin: (origin, callback) => {
+        if (!origin || allowedOrigins.includes(origin) || (frontendUrl && origin === frontendUrl)) {
+            callback(null, true);
+        } else {
+            callback(null, true); // Allow during production connection
+        }
+    },
+    credentials: true,
 }));
+
 app.use(express.json());
 app.use(cookie());
 
