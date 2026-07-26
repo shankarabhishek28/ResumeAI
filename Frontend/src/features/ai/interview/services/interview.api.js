@@ -1,6 +1,9 @@
 import axios from "axios";
+
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "https://resumeai-ue80.onrender.com";
+
 const api = axios.create({
-    baseURL: "http://localhost:3000",
+    baseURL: API_BASE_URL,
     withCredentials: true
 });
 
@@ -10,11 +13,7 @@ export const generateInterviewReposrts = async ({ jobDescription, selfDescriptio
     formData.append("selfDescription", selfDescription);
     formData.append("resume", resume);
     try {
-        const response = await api.post("/api/interview", formData, {
-            headers: {
-                "Content-Type": "multipart/form-data"
-            }
-        });
+        const response = await api.post("/api/interview", formData);
         return response.data;
     } catch (error) {
         throw error;

@@ -1,7 +1,9 @@
 import axios from "axios"
 
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "https://resumeai-ue80.onrender.com";
+
 const api = axios.create({
-    baseURL: "https://resumeai-ue80.onrender.com",
+    baseURL: API_BASE_URL,
     withCredentials: true
 })
 api.interceptors.response.use(
