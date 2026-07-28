@@ -33,7 +33,7 @@ export default function Register() {
         try {
             await handleRegister(form);
             setSuccess('Account created! Redirecting…');
-            setTimeout(() => navigate('/dashboard'), 1200);
+            setTimeout(() => navigate('/login'), 1200);
         } catch (err) {
             setError(err.message);
         }
