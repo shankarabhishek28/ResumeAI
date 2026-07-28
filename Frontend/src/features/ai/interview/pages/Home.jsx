@@ -124,7 +124,7 @@ const Home = () => {
             {/* ── Navbar ── */}
             <header className="dash-nav">
                 <div className="dash-nav-brand">
-                    <Link to="/dashboard" className="back-link" title="Back to Dashboard">
+                    <Link to="/home" className="back-link" title="Back to Home Page">
                         <BackIcon />
                     </Link>
                     <div className="dash-nav-logo"><LogoIcon /></div>

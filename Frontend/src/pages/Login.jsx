@@ -22,7 +22,7 @@ export default function Login() {
         }
         try {
             await handleLogin(form);
-            navigate('/dashboard');
+            navigate('/home');
         } catch (err) {
             setError(err.message);
         }
