@@ -2,9 +2,9 @@ import { createContext, useState, useEffect } from "react";
 import { getMe } from "./auth.api";
 export const AuthContext = createContext();
 
-export const AuthProvider = ({children}) => {
-    const [user,setUser] = useState(null);
-    const [loading, setLoading] = useState(true);
+export const AuthProvider = ({ children }) => {
+    const [user, setUser] = useState(null);
+    const [loading, setLoading] = useState(false);
 
     useEffect(() => {
         const initAuth = async () => {
@@ -21,7 +21,7 @@ export const AuthProvider = ({children}) => {
     }, []);
 
     return (
-        <AuthContext.Provider value={{user,setUser,loading,setLoading}}>
+        <AuthContext.Provider value={{ user, setUser, loading, setLoading }}>
             {children}
         </AuthContext.Provider>
     )
